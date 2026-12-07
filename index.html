@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cow Rave at the Milk Bar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --pink: #ff4fa3; --cyan: #3ff8ff; --panel: rgba(14, 10, 24, 0.82); --line: rgba(255,255,255,0.12); }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0814;
+                 font: 13px/1.45 Inter, system-ui, sans-serif; color: #eee; }
+    #canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+
+    /* ---------- header ---------- */
+    header { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 18px;
+             padding: 8px 14px; background: linear-gradient(90deg, rgba(40,8,50,.92), rgba(8,20,40,.92));
+             border-bottom: 1px solid var(--line); z-index: 5; flex-wrap: wrap; }
+    header h1 { margin: 0; font: 22px Bungee, Inter, sans-serif; letter-spacing: 1px;
+                background: linear-gradient(90deg, var(--pink), #ffd84f, var(--cyan));
+                -webkit-background-clip: text; background-clip: text; color: transparent; }
+    header .who { font-size: 12px; color: #bbb; }
+    header .hint { font-size: 12px; color: #9cf; margin-top: 2px; }
+    header .hint kbd { background: #333; border-radius: 3px; padding: 0 4px; font-size: 11px; border: 1px solid #555; color: #eee; }
+    #tabs { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+    #tabs button, #info-btn { background: rgba(255,255,255,.07); color: #ddd; border: 1px solid var(--line);
+                  border-radius: 999px; padding: 6px 12px; cursor: pointer; font: 600 12px Inter, sans-serif; }
+    #tabs button.active { background: var(--pink); color: #fff; border-color: var(--pink); }
+    #tabs button.rave.active { background: linear-gradient(90deg, var(--pink), #8a4fff); }
+    #info-btn { background: transparent; }
+
+    /* ---------- control panel ---------- */
+    #panel { position: absolute; top: 76px; left: 12px; max-height: calc(100% - 88px); width: 290px; overflow-y: auto;
+             background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+             z-index: 4; backdrop-filter: blur(6px); }
+    #panel.hidden { display: none; }
+    #panel h2 { margin: 2px 0 6px; font: 15px Bungee, Inter, sans-serif; color: var(--cyan); }
+    .note { margin: 4px 0 8px; color: #bbb; font-size: 12px; }
+    .group { border-top: 1px solid var(--line); padding: 6px 0; }
+    .group summary { cursor: pointer; font-weight: 600; color: #ffd84f; margin-bottom: 4px; }
+    .row { display: grid; grid-template-columns: 92px 1fr 40px; align-items: center; gap: 6px; margin: 3px 0; }
+    .row .lbl { color: #ccc; }
+    .row .val { text-align: right; font-variant-numeric: tabular-nums; color: #9cf; font-size: 11px; }
+    .row select, .row input[type=color] { grid-column: span 2; width: 100%; }
+    .row.check { grid-template-columns: 20px 1fr; }
+    input[type=range] { width: 100%; accent-color: var(--pink); }
+    select { background: #1d1730; color: #eee; border: 1px solid var(--line); border-radius: 4px; padding: 3px; }
+    input[type=color] { height: 24px; border: none; background: none; padding: 0; }
+    #panel button { background: #2a2140; color: #eee; border: 1px solid var(--line); border-radius: 6px;
+                    padding: 5px 9px; margin: 2px 2px 2px 0; cursor: pointer; font: 600 12px Inter, sans-serif; }
+    #panel button:hover { border-color: var(--pink); }
+    #panel button.big { width: 100%; padding: 9px; font-size: 14px; background: linear-gradient(90deg, var(--pink), #8a4fff); }
+    .milk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .milk-grid button { text-align: left; }
+    kbd { background: #333; border-radius: 3px; padding: 0 4px; font-size: 11px; border: 1px solid #555; }
+    #toggle-panel { position: absolute; left: 12px; bottom: 12px; z-index: 6; display: none; }
+
+    /* ---------- start button ---------- */
+    #start-overlay { position: absolute; inset: 0; z-index: 7; display: none; align-items: center; justify-content: center;
+                     background: radial-gradient(circle, rgba(0,0,0,.25), rgba(0,0,0,.7)); flex-direction: column; gap: 10px; }
+    #start-overlay button { font: 22px Bungee, Inter, sans-serif; padding: 16px 28px; border-radius: 999px; border: none; cursor: pointer;
+                            color: #fff; background: linear-gradient(90deg, var(--pink), #8a4fff); box-shadow: 0 0 40px var(--pink); }
+
+    /* ---------- info modal ---------- */
+    #info { position: absolute; inset: 0; z-index: 9; display: none; background: rgba(0,0,0,.7); overflow-y: auto; }
+    #info.show { display: block; }
+    #info .card { max-width: 760px; margin: 60px auto; background: #140f22; border: 1px solid var(--line); border-radius: 12px; padding: 20px 26px; }
+    #info h2 { font: 22px Bungee, Inter, sans-serif; color: var(--pink); margin-top: 0; }
+    #info h3 { color: var(--cyan); margin-bottom: 4px; }
+    #info table { border-collapse: collapse; width: 100%; }
+    #info td { border-top: 1px solid var(--line); padding: 4px 6px; vertical-align: top; }
+    #info a { color: #9cf; }
+    #info .close { float: right; }
+
+    #error { position: absolute; inset: 0; margin: auto; width: min(560px, 90%); height: fit-content; z-index: 10;
+             padding: 16px; background: #5a1d1d; border: 1px solid #c44; border-radius: 6px;
+             white-space: pre-wrap; font-family: ui-monospace, monospace; }
+    @media (max-width: 700px) {
+      #panel { width: auto; right: 12px; top: auto; height: 45%; }
+      header h1 { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <header>
+    <div>
+      <h1>COW RAVE 🐄 at the Milk Bar</h1>
+      <!-- EDIT: your name -->
+      <div class="who">Project 3: Graphics-BLINK · Tyler Beck · CS 5160 Computer Graphics</div>
+      <div class="hint" id="hint"></div>
+    </div>
+    <nav id="tabs">
+      <button data-level="1">1 · Light + Texture</button>
+      <button data-level="2">2 · Studio Controls</button>
+      <button data-level="3">3 · Weird Milk Lab</button>
+      <button data-level="4" class="rave">4 · COW RAVE</button>
+    </nav>
+    <button id="info-btn" type="button">ⓘ How to use</button>
+  </header>
+
+  <aside id="panel"></aside>
+  <button id="toggle-panel" type="button">Show panel</button>
+
+  <div id="start-overlay">
+    <button id="start-party" type="button">▶ Start the party</button>
+  </div>
+
+  <div id="info">
+    <div class="card">
+      <button class="close" id="info-close" type="button">✕ Close</button>
+      <h2>How to use Cow Rave</h2>
+      <p>An artistic light, color and texture show built with WebGL2 shaders (no three.js or other graphics frameworks).
+         Spot the cow and her friends throw a rave at the milk bar. Every effect is a hand-written GLSL shader.</p>
+
+      <h3>Everywhere</h3>
+      <table>
+        <tr><td>Left-drag</td><td>Orbit the camera</td></tr>
+        <tr><td>Right-drag / Shift-drag</td><td>Pan</td></tr>
+        <tr><td>Mouse wheel</td><td>Zoom</td></tr>
+        <tr><td><kbd>R</kbd></td><td>Reset the camera</td></tr>
+        <tr><td><kbd>H</kbd></td><td>Hide / show the control panel</td></tr>
+        <tr><td>Tabs at the top</td><td>Switch between Levels 1–4</td></tr>
+      </table>
+
+      <h3>Level 1 · Light + Texture + Material</h3>
+      <p>Blinn-Phong lighting with an ambient term, a directional light, two point lights and a spotlight. Turn each light on and off
+         to see what it adds. Swap the model and texture.</p>
+
+      <h3>Level 2 · Studio Controls</h3>
+      <p>Pick a light and change its color, intensity and position (or turn it off). Make the material shiny or matte.
+         Pick two textures and blend between them.</p>
+
+      <h3>Level 3 · Weird Milk Lab</h3>
+      <p>Choose one of six alternative fragment shaders, each with its own parameters: Toon, Hologram, Dissolve, Split Personality,
+         Paint the Shadows and Neon Wireframe. They use the Level 2 lights.</p>
+
+      <h3>Level 4 · COW RAVE</h3>
+      <table>
+        <tr><td>Click a milk bottle (or <kbd>1</kbd>–<kbd>4</kbd>)</td><td>Serve the dancers: 🥛 Whole = hologram · 🍫 Chocolate = dissolve · 🍓 Strawberry = toon · 🌈 Mystery = split personality</td></tr>
+        <tr><td>Click a dancing cow</td><td>She does a backflip</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>MOO DROP: everybody jumps, neon wireframe flash</td></tr>
+        <tr><td><kbd>B</kbd></td><td>Blacklight mode</td></tr>
+        <tr><td><kbd>C</kbd></td><td>Auto camera on/off</td></tr>
+      </table>
+      <p>The show follows a 16-bar song loop: <b>Warm up → Build → Drop → Breakdown</b>. Lights, floor, disco ball and dance moves change with each section.
+         If nobody orders for a while, the bartender serves something.</p>
+      <p><b>Flashing lights:</b> the Drop section strobes. Turn it off with the <em>Strobe flashes</em> checkbox in Level 4.</p>
+
+      <h3>Credits</h3>
+      <p>Spot the cow: Keenan Crane, public domain (<a href="https://www.cs.cmu.edu/~kmcrane/Projects/ModelRepository/" target="_blank" rel="noopener">Keenan's 3D Model Repository</a>).
+         Utah teapot: Martin Newell (1975), via University of Utah CS 4600 materials (Cem Yuksel), as is the brick texture.
+         Starter code: course-provided. Matrix math: <a href="https://glmatrix.net/" target="_blank" rel="noopener">gl-matrix</a> (MIT).
+         Cow-print, marble, wood, chocolate, galaxy and strawberry textures are generated procedurally (<code>tools/make_textures.py</code>).
+         Music is synthesized live with the Web Audio API.</p>
+
+      <h3>AI use</h3>
+      <!-- EDIT: describe your AI use here, following the course AI guidelines. -->
+      <p><em>Describe how AI tools were used, following the course AI guidelines.</em></p>
+    </div>
+  </div>
+
+  <div id="error" hidden></div>
+
+  <script src="lib/gl-matrix-min.js"></script>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
